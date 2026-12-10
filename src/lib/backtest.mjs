@@ -144,7 +144,7 @@ export function runBacktest({
       const sz = sizePosition({ entry, stop: sig.stop, riskHuf, fxHuf, freeCapitalHuf: account.capitalHuf - used });
       if (!sz.ok) continue;
       pos[a] = {
-        asset: a, entry, stop: sig.stop, tp1: sig.tp1, tp2: sig.tp2, qty: sz.qty,
+        asset: a, entry, stop0: sig.stop, stop: sig.stop, tp1: sig.tp1, tp2: sig.tp2, qty: sz.qty,
         riskHuf: sz.lossAtStopHuf, valueHuf: sz.positionValueHuf, risk1: (entry - sig.stop) * sz.qty,
         remaining: 1, tp1hit: false, bars: 0, entryT: ts, score: sig.score, fees: entry * sz.qty * cost.fee,
         pnl: 0,
@@ -168,6 +168,7 @@ export function runBacktest({
             trades.push({
               asset: a, entryT: p.entryT, exitT: ts, R: pnlUsd / p.risk1, pnlHuf: pnlUsd * fxHuf,
               reason: p.reason, bars: p.bars, score: p.score, riskHuf: p.riskHuf,
+              stopPct: (p.entry - p.stop0) / p.entry, feeHuf: p.fees * fxHuf,
             });
             delete pos[a];
           }
@@ -200,7 +201,7 @@ export function runBacktest({
     const px = last.c * (1 - cost.slip);
     p.pnl += closePnl(p, [{ px, frac: p.remaining }], cost, fxHuf);
     const pnlUsd = p.pnl - p.fees;
-    trades.push({ asset: a, entryT: p.entryT, exitT: last.t, R: pnlUsd / p.risk1, pnlHuf: pnlUsd * fxHuf, reason: "adatvég", bars: p.bars, score: p.score, riskHuf: p.riskHuf });
+    trades.push({ asset: a, entryT: p.entryT, exitT: last.t, R: pnlUsd / p.risk1, pnlHuf: pnlUsd * fxHuf, reason: "adatvég", bars: p.bars, score: p.score, riskHuf: p.riskHuf, stopPct: (p.entry - p.stop0) / p.entry, feeHuf: p.fees * fxHuf });
   }
   trades.sort((x, y) => x.exitT - y.exitT);
   return { trades, partial };
@@ -228,6 +229,8 @@ function stats(trades) {
     maxLossStreak: maxRun,
     avgHoldHours: r2(trades.reduce((s, t) => s + t.bars, 0) / n),
     pnlHuf: Math.round(trades.reduce((s, t) => s + t.pnlHuf, 0)),
+    avgStopPct: r2((trades.reduce((s, t) => s + (t.stopPct || 0), 0) / n) * 100),
+    exits: trades.reduce((m, t) => ((m[t.reason] = (m[t.reason] || 0) + 1), m), {}),
   };
 }
 

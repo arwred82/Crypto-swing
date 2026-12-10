@@ -25,7 +25,7 @@
 <div id="aout"></div>
 
 <h2>Visszateszt</h2>
-<div class="dim">Az elmúlt ~2 év OKX adatán végigjátssza a szabályokat. Kb. 8-10 percig tart.</div>
+<div class="dim">Az elmúlt ~3 év OKX adatán végigjátssza a szabályokat. Kb. 8-12 percig tart.</div>
 <button id="brun">Visszateszt indítása</button>
 <div id="bsum"></div>
 <div id="bout"></div>
@@ -97,6 +97,11 @@ function renderBt(j) {
   let h = `<div class="dim">${f(r.evalFromTs)} - ${f(r.evalToTs)} &middot; R = a vállalt kockázat többszöröse, PF = profit factor, DD = legnagyobb visszaesés (R)</div>`;
   if (r.notes && r.notes.length) h += `<div class="warn">${r.notes.map(esc).join('<br>')}</div>`;
   h += '<div class="card"><b>Változatok</b><table>' + head + r.variants.map(v => stRow(v.label + (v.partial ? ' (részleges)' : ''), v.overall)).join('') + '</table></div>';
+  h += '<div class="card"><b>Nyitás/zárás és költség</b><table><tr><th></th><th>db</th><th>nettó R</th><th>díj nélkül R</th><th>költség R</th><th>stop %</th></tr>' +
+    r.variants.map(v => { const o = v.overall || {}; const g = v.gross ? v.gross.totalR : null; const n = o.totalR ?? 0;
+      return `<tr><td>${esc(v.label)}</td><td>${o.trades || 0}</td><td>${n}</td><td>${g ?? '-'}</td><td>${g == null ? '-' : (g - n).toFixed(2)}</td><td>${o.avgStopPct ?? '-'}</td></tr>`; }).join('') +
+    '</table></div><div class="card"><b>Hogyan záródtak</b><table><tr><th></th><th colspan="5" style="text-align:left">db</th></tr>' +
+    r.variants.map(v => `<tr><td>${esc(v.label)}</td><td colspan="5" style="text-align:left">${Object.entries((v.overall && v.overall.exits) || {}).map(([k, c]) => esc(k) + ' ' + c).join(', ') || '-'}</td></tr>`).join('') + '</table></div>';
   const bh = r.variants[0] && r.variants[0].buyHoldPct;
   if (bh) h += `<div class="dim">Ha csak megvettük és megtartottuk volna: ${Object.entries(bh).map(([a, p]) => a + ' ' + p + '%').join(', ')}</div>`;
   h += r.variants.map(v => `<div class="card"><b>${esc(v.label)}</b><table>${head}` +

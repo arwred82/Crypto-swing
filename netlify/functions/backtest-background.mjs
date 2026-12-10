@@ -66,12 +66,19 @@ export default async (req) => {
         "kockázat: 1%/pozíció, összesen max. 3%, kriptóból max. 2 egyszerre",
         "USD/HUF fix 340",
         "short nincs; csökkenő piacon a rendszer nem lép be",
+        "költség-oszlop: ugyanaz a szimuláció díj és csúszás nélkül, a különbség a költség",
       ],
     };
     for (const v of VARIANTS) {
       await save({ phase: `szimuláció: ${v.label}` });
       const r = runBacktest({ data, overrides: v.overrides, evalFromTs: firstEval, deadline });
-      result.variants.push({ key: v.key, label: v.label, overrides: v.overrides, partial: r.partial, ...summarize(r.trades, data, firstEval) });
+      // ugyanez díj és csúszás nélkül: a különbség a költség
+      const g = runBacktest({ data, overrides: v.overrides, evalFromTs: firstEval, deadline, cost: { fee: 0, slip: 0, maxHoldBars: 336 } });
+      const sum = summarize(r.trades, data, firstEval);
+      const gross = summarize(g.trades, data, firstEval).overall;
+      sum.gross = { trades: gross.trades || 0, totalR: gross.totalR ?? 0, pnlHuf: gross.pnlHuf ?? 0 };
+      sum.feesHuf = Math.round(r.trades.reduce((x, t) => x + (t.feeHuf || 0), 0));
+      result.variants.push({ key: v.key, label: v.label, overrides: v.overrides, partial: r.partial || g.partial, ...sum });
       await store.setJSON("result", result);
     }
     await save({ state: "done", phase: "kész", finishedAt: Date.now() });
