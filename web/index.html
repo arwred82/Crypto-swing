@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto swing</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0e1116; color: #e6e8eb; margin: 0; padding: 16px; }
+  h1 { font-size: 1.2rem; }
+  button { background: #2a7de1; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; }
+  .row { padding: 8px 0; border-bottom: 1px solid #222a35; font-size: .95rem; }
+  .ok { color: #3fb950; } .bad { color: #f85149; }
+  #sum { margin: 12px 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>OKX adatkapcsolat teszt</h1>
+<button id="run">Teszt futtatása</button>
+<div id="sum"></div>
+<div id="out"></div>
+<script>
+async function run() {
+  const sum = document.getElementById('sum'), out = document.getElementById('out');
+  sum.textContent = 'Fut...'; out.innerHTML = '';
+  try {
+    const r = await fetch('/api/okx-test');
+    const j = await r.json();
+    sum.innerHTML = j.allOk ? '<span class="ok">Minden rendben</span>' : '<span class="bad">Hiba van</span>';
+    out.innerHTML = j.results.map(x =>
+      `<div class="row"><span class="${x.ok ? 'ok' : 'bad'}">${x.ok ? 'OK' : 'HIBA'}</span> ${x.instId} ${x.bar}` +
+      (x.error ? ` - ${x.error}` : ` - ${x.count} gyertya, rés: ${x.gaps}, hibás: ${x.invalid}${x.stale ? ', ELAVULT' : ''}, utolsó zárás: ${x.lastClose}`) + '</div>'
+    ).join('');
+  } catch (e) {
+    sum.innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>';
+  }
+}
+document.getElementById('run').onclick = run;
+</script>
+</body>
+</html>
