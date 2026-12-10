@@ -12,6 +12,7 @@
   .card { background: #161b22; border-radius: 10px; padding: 12px; margin: 10px 0; }
   .ok { color: #3fb950; } .bad { color: #f85149; } .warn { color: #d29922; } .dim { color: #8b949e; font-size: .85rem; }
   #sum, #asum { margin: 12px 0; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; } th, td { text-align: right; padding: 4px 3px; border-bottom: 1px solid #222a35; } th:first-child, td:first-child { text-align: left; }
   ul { margin: 6px 0 0 18px; padding: 0; } li { margin: 2px 0; }
 </style>
 </head>
@@ -22,6 +23,12 @@
 <button id="arun">Elemzés futtatása</button>
 <div id="asum"></div>
 <div id="aout"></div>
+
+<h2>Visszateszt</h2>
+<div class="dim">Az elmúlt ~2 év OKX adatán végigjátssza a szabályokat. Kb. 8-10 percig tart.</div>
+<button id="brun">Visszateszt indítása</button>
+<div id="bsum"></div>
+<div id="bout"></div>
 
 <h2>OKX adatkapcsolat teszt</h2>
 <button id="run">Teszt futtatása</button>
@@ -47,7 +54,7 @@ async function connectionTest() {
 function card(r) {
   const st = {
     signal: ['<span class="ok">JELZÉS</span>', 'ok'], no_signal: ['nincs jelzés', 'dim'], data_error: ['<span class="bad">ADATHIBA</span>', 'bad'],
-    insufficient_data: ['<span class="warn">kevés adat</span>', 'warn'], exit_warning: ['<span class="warn">kilépési figyelmeztetés</span>', 'warn'],
+    insufficient_data: ['<span class="warn">kevés adat</span>', 'warn'], exit_warning: ['<span class="warn">csökkenő trend – nincs vétel</span>', 'warn'],
     blocked: ['<span class="warn">kockázati korlát blokkolja</span>', 'warn'],
   }[r.status] || [esc(r.status), 'dim'];
   let h = `<div class="card"><b>${esc(r.asset)}</b> - ${st[0]}`;
@@ -69,6 +76,50 @@ async function analysis() {
     $('aout').innerHTML = j.results.map(card).join('');
   } catch (e) { $('asum').innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>'; }
 }
+
+
+let btTimer = null;
+const d1 = (n) => (n == null ? '-' : n);
+function stRow(name, x) {
+  if (!x || !x.trades) return `<tr><td>${esc(name)}</td><td>0</td><td colspan="5" class="dim">nincs ügylet</td></tr>`;
+  return `<tr><td>${esc(name)}</td><td>${x.trades}</td><td>${x.winRate}%</td><td>${x.totalR}</td><td>${d1(x.profitFactor)}</td><td>${x.maxDrawdownR}</td><td>${fmt(x.pnlHuf)}</td></tr>`;
+}
+const head = '<tr><th></th><th>db</th><th>nyer.</th><th>R</th><th>PF</th><th>DD</th><th>Ft</th></tr>';
+function renderBt(j) {
+  const s = j.status, r = j.result;
+  if (!s) { $('bsum').textContent = 'Még nem futott.'; return false; }
+  const running = s.state === 'running';
+  if (running) $('bsum').innerHTML = `<span class="warn">Fut: ${esc(s.phase || '')}</span>`;
+  else if (s.state === 'error') $('bsum').innerHTML = `<span class="bad">Hiba: ${esc(s.error || '')}</span>`;
+  else $('bsum').innerHTML = '<span class="ok">Kész</span>';
+  if (!r) return running;
+  const f = (t) => new Date(t).toLocaleDateString('hu-HU');
+  let h = `<div class="dim">${f(r.evalFromTs)} - ${f(r.evalToTs)} &middot; R = a vállalt kockázat többszöröse, PF = profit factor, DD = legnagyobb visszaesés (R)</div>`;
+  if (r.notes && r.notes.length) h += `<div class="warn">${r.notes.map(esc).join('<br>')}</div>`;
+  h += '<div class="card"><b>Változatok</b><table>' + head + r.variants.map(v => stRow(v.label + (v.partial ? ' (részleges)' : ''), v.overall)).join('') + '</table></div>';
+  const bh = r.variants[0] && r.variants[0].buyHoldPct;
+  if (bh) h += `<div class="dim">Ha csak megvettük és megtartottuk volna: ${Object.entries(bh).map(([a, p]) => a + ' ' + p + '%').join(', ')}</div>`;
+  h += r.variants.map(v => `<div class="card"><b>${esc(v.label)}</b><table>${head}` +
+    stRow('Első fél', v.firstHalf) + stRow('Második fél', v.secondHalf) +
+    Object.entries(v.byAsset).map(([a, x]) => stRow(a, x)).join('') +
+    Object.entries(v.byQuarter).map(([q, x]) => stRow(q, x)).join('') + '</table></div>').join('');
+  h += '<ul class="dim">' + r.assumptions.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+  $('bout').innerHTML = h;
+  return running;
+}
+async function pollBt() {
+  try {
+    const j = await (await fetch('/api/backtest-status')).json();
+    if (renderBt(j)) btTimer = setTimeout(pollBt, 5000); else btTimer = null;
+  } catch (e) { $('bsum').innerHTML = '<span class="bad">Az állapot nem kérdezhető le</span>'; }
+}
+async function startBt() {
+  $('bsum').textContent = 'Indítás...';
+  try { await fetch('/.netlify/functions/backtest-background', { method: 'POST' }); } catch (e) {}
+  clearTimeout(btTimer); setTimeout(pollBt, 3000);
+}
+$('brun').onclick = startBt;
+pollBt();
 
 $('run').onclick = connectionTest;
 $('arun').onclick = analysis;

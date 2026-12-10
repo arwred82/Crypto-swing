@@ -89,7 +89,7 @@ export function analyze({ asset, profile = DEFAULT_PROFILE, candles1d, candles4h
     add(up ? last(e21) > last(e50) && last(e50) > last(e200) : last(e21) < last(e50) && last(e50) < last(e200),
       up ? "4H EMA21 > EMA50 > EMA200" : "4H EMA21 < EMA50 < EMA200");
     add(last(dmi.adx) >= p.adxMin && (up ? last(dmi.plusDI) > last(dmi.minusDI) : last(dmi.minusDI) > last(dmi.plusDI)),
-      `4H trend erős (ADX ${last(dmi.adx).toFixed(0)}, ${up ? "DI+ > DI-" : "DI- > DI+"})`);
+      `4H trend (ADX ${last(dmi.adx).toFixed(0)} ≥ ${p.adxMin}, ${up ? "DI+ > DI-" : "DI- > DI+"})`);
     add(struct4 === (up ? "up" : "down"), up ? "4H struktúra: HH/HL" : "4H struktúra: LH/LL");
     add(up ? last(m.hist) > 0 && last(rsi14) >= 45 && last(rsi14) <= 72 : last(m.hist) < 0 && last(rsi14) >= 28 && last(rsi14) <= 55,
       `4H momentum (MACD hisztogram ${up ? "pozitív" : "negatív"}, RSI ${last(rsi14).toFixed(0)})`);

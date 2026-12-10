@@ -29,3 +29,11 @@ Kripto (BTC, ETH, SOL) technikai elemző, Netlify-on futó függvényekkel.
 ## Fontos
 
 A küszöbértékek (`src/lib/config.mjs`) kezdő értékek, visszatesztelés nélkül. Éles pénzzel való használat előtt valós adaton tesztelni és hangolni kell őket. A jelzés döntéstámogatás, nem pénzügyi tanács.
+
+## 4. szakasz: visszateszt
+
+- A felületen a **Visszateszt indítása** gomb elindítja a háttérfüggvényt (`/.netlify/functions/backtest-background`), amely letölti az elmúlt ~2 év 1H gyertyáját az OKX-ről (4H és napi gyertya ebből készül), majd az éles `analyze` motort gyertyáról gyertyára végigjátssza (nincs jövőbe nézés – tesztelve).
+- Az eredményt a Netlify Blobs tárolja, az állapotot a `/api/backtest-status` adja.
+- Feltevések: belépés a jelzés utáni 1H nyitáson, 0,05% csúszás, 0,1% díj/oldal, TP1-nél fél pozíció zár és a stop break-even-re kerül, stop+cél egy gyertyában = stop, 14 napos időkorlát, 1% kockázat, max. 3% összes, USD/HUF 340.
+- Változatok: alap, ADX 25, min. pont 6, stop 2×ATR, TP 2R/4R.
+- Figyelem: kevés ügylet és ~2 év adat mellett a hangolás könnyen túlilleszt. Nem pénzügyi tanács.
