@@ -11,7 +11,7 @@ const ASSETS = ["BTC", "ETH", "SOL"];
 export default async (req) => {
   const store = getStore("backtest");
   const url = new URL(req.url);
-  const months = Math.min(36, Math.max(6, Number(url.searchParams.get("months")) || 24));
+  const months = Math.min(36, Math.max(6, Number(url.searchParams.get("months")) || 36));
   const now = Date.now();
 
   const prev = await store.get("status", { type: "json" }).catch(() => null);
