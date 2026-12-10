@@ -5,36 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crypto swing</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #0e1116; color: #e6e8eb; margin: 0; padding: 16px; }
-  h1 { font-size: 1.2rem; }
-  button { background: #2a7de1; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; }
+  body { font-family: system-ui, sans-serif; background: #0e1116; color: #e6e8eb; margin: 0; padding: 16px; max-width: 640px; }
+  h1 { font-size: 1.2rem; } h2 { font-size: 1rem; margin-top: 28px; }
+  button { background: #2a7de1; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; margin-right: 8px; }
   .row { padding: 8px 0; border-bottom: 1px solid #222a35; font-size: .95rem; }
-  .ok { color: #3fb950; } .bad { color: #f85149; }
-  #sum { margin: 12px 0; font-weight: 600; }
+  .card { background: #161b22; border-radius: 10px; padding: 12px; margin: 10px 0; }
+  .ok { color: #3fb950; } .bad { color: #f85149; } .warn { color: #d29922; } .dim { color: #8b949e; font-size: .85rem; }
+  #sum, #asum { margin: 12px 0; font-weight: 600; }
+  ul { margin: 6px 0 0 18px; padding: 0; } li { margin: 2px 0; }
 </style>
 </head>
 <body>
-<h1>OKX adatkapcsolat teszt</h1>
+<h1>Crypto swing</h1>
+
+<h2>Elemzés</h2>
+<button id="arun">Elemzés futtatása</button>
+<div id="asum"></div>
+<div id="aout"></div>
+
+<h2>OKX adatkapcsolat teszt</h2>
 <button id="run">Teszt futtatása</button>
 <div id="sum"></div>
 <div id="out"></div>
+
 <script>
-async function run() {
-  const sum = document.getElementById('sum'), out = document.getElementById('out');
-  sum.textContent = 'Fut...'; out.innerHTML = '';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const fmt = (n) => Number(n).toLocaleString('hu-HU');
+
+async function connectionTest() {
+  $('sum').textContent = 'Fut...'; $('out').innerHTML = '';
   try {
-    const r = await fetch('/api/okx-test');
-    const j = await r.json();
-    sum.innerHTML = j.allOk ? '<span class="ok">Minden rendben</span>' : '<span class="bad">Hiba van</span>';
-    out.innerHTML = j.results.map(x =>
+    const j = await (await fetch('/api/okx-test')).json();
+    $('sum').innerHTML = j.allOk ? '<span class="ok">Minden rendben</span>' : '<span class="bad">Hiba van</span>';
+    $('out').innerHTML = j.results.map(x =>
       `<div class="row"><span class="${x.ok ? 'ok' : 'bad'}">${x.ok ? 'OK' : 'HIBA'}</span> ${x.instId} ${x.bar}` +
-      (x.error ? ` - ${x.error}` : ` - ${x.count} gyertya, rés: ${x.gaps}, hibás: ${x.invalid}${x.stale ? ', ELAVULT' : ''}, utolsó zárás: ${x.lastClose}`) + '</div>'
-    ).join('');
-  } catch (e) {
-    sum.innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>';
-  }
+      (x.error ? ` - ${esc(x.error)}` : ` - ${x.count} gyertya, rés: ${x.gaps}, hibás: ${x.invalid}${x.stale ? ', ELAVULT' : ''}`) + '</div>').join('');
+  } catch (e) { $('sum').innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>'; }
 }
-document.getElementById('run').onclick = run;
+
+function card(r) {
+  const st = {
+    signal: ['<span class="ok">JELZÉS</span>', 'ok'], no_signal: ['nincs jelzés', 'dim'], data_error: ['<span class="bad">ADATHIBA</span>', 'bad'],
+    insufficient_data: ['<span class="warn">kevés adat</span>', 'warn'], exit_warning: ['<span class="warn">kilépési figyelmeztetés</span>', 'warn'],
+    blocked: ['<span class="warn">kockázati korlát blokkolja</span>', 'warn'],
+  }[r.status] || [esc(r.status), 'dim'];
+  let h = `<div class="card"><b>${esc(r.asset)}</b> - ${st[0]}`;
+  if (r.score != null) h += ` <span class="dim">(trendpont: ${r.score}/7${r.quality ? ', ' + r.quality : ''})</span>`;
+  if (r.entry) {
+    h += `<div class="row">Belépő: <b>${r.entry}</b> (zóna ${r.entryZone[0]} - ${r.entryZone[1]})<br>Stop: ${r.stop} &middot; TP1: ${r.tp1} &middot; TP2: ${r.tp2}<br>Kockázat/hozam: 1 : ${r.rr}</div>`;
+    if (r.sizing) h += `<div class="row">Méret: ${r.sizing.qty} db (${fmt(r.sizing.positionValueHuf)} Ft)<br>Kockázat a stopnál: ${fmt(r.sizing.lossAtStopHuf)} Ft${r.sizing.cappedByCapital ? ' (a tőke korlátozza)' : ''}</div>`;
+  }
+  if (r.reasons && r.reasons.length) h += '<ul class="dim">' + r.reasons.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+  return h + '</div>';
+}
+
+async function analysis() {
+  $('asum').textContent = 'Fut...'; $('aout').innerHTML = '';
+  try {
+    const j = await (await fetch('/api/analyze')).json();
+    const t = new Date(j.generatedAt).toLocaleString('hu-HU');
+    $('asum').innerHTML = `<span class="dim">${t} &middot; USD/HUF: ${j.fx.usdHuf ? j.fx.usdHuf.toFixed(1) + ' (' + esc(j.fx.source) + ')' : '<span class="bad">nincs</span>'}</span>`;
+    $('aout').innerHTML = j.results.map(card).join('');
+  } catch (e) { $('asum').innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>'; }
+}
+
+$('run').onclick = connectionTest;
+$('arun').onclick = analysis;
 </script>
 </body>
 </html>
