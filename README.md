@@ -37,3 +37,10 @@ A küszöbértékek (`src/lib/config.mjs`) kezdő értékek, visszatesztelés n�
 - Feltevések: belépés a jelzés utáni 1H nyitáson, 0,05% csúszás, 0,1% díj/oldal, TP1-nél fél pozíció zár és a stop break-even-re kerül, stop+cél egy gyertyában = stop, 14 napos időkorlát, 1% kockázat, max. 3% összes, USD/HUF 340.
 - Változatok: stop 2,0 (alap), 1,5, 2,5, 3,0 ×ATR, TP 2R/4R, ADX 25. A 3 éves futás alapján az alap stop 2,0×ATR lett.
 - Figyelem: kevés ügylet és ~2 év adat mellett a hangolás könnyen túlilleszt. Nem pénzügyi tanács.
+
+## 5. szakasz: papírkereskedés
+
+- `netlify/functions/tick.mjs` óránként (:07) lefut (csak production telepítésen): élő OKX adat -> elemzés -> papír pozíciók frissítése -> mentés Netlify Blobs-ba.
+- A jelzésre a következő 1H gyertya nyitásán lépünk be (mint a visszatesztben), 0,05% csúszás, 0,1% díj, TP1-nél fél pozíció, break-even stop, 14 napos időkorlát, 3% összkockázat, kriptóból max. 2.
+- `/api/paper` adja az állapotot (POST `?run=1`: azonnali frissítés). A jelzések kulcs szerint nem duplázódnak.
+- Pénzt nem mozgat, értesítést még nem küld.

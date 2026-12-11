@@ -24,6 +24,12 @@
 <div id="asum"></div>
 <div id="aout"></div>
 
+<h2>Papírkereskedés (próba, pénz nélkül)</h2>
+<div class="dim">Óránként automatikusan fut, a jelzéseket a visszateszt szabályaival "lekereskedi". Ez a valódi, jövőbeli próba.</div>
+<button id="prun">Frissítés most</button>
+<div id="psum"></div>
+<div id="pout"></div>
+
 <h2>Visszateszt</h2>
 <div class="dim">Az elmúlt ~3 év OKX adatán végigjátssza a szabályokat. Kb. 8-12 percig tart.</div>
 <button id="brun">Visszateszt indítása</button>
@@ -125,6 +131,30 @@ async function startBt() {
 }
 $('brun').onclick = startBt;
 pollBt();
+
+
+function renderPaper(j) {
+  const f = (t) => new Date(t).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' });
+  const sm = j.summary || { trades: 0 };
+  $('psum').innerHTML = j.updatedAt
+    ? `<span class="dim">Utolsó frissítés: ${f(j.updatedAt)}${j.fx && j.fx.usdHuf ? ' &middot; USD/HUF ' + j.fx.usdHuf.toFixed(1) : ''}</span>` + (j.note ? `<div class="warn">${esc(j.note)}</div>` : '')
+    : '<span class="dim">Még nem futott. Az első óránkénti futás után, vagy a gombbal indul.</span>';
+  let h = `<div class="card"><b>Eddig</b>: ${sm.trades} lezárt ügylet` + (sm.trades ? `, ${sm.wins} nyert, <b>${sm.totalR}R</b>, ${fmt(sm.pnlHuf)} Ft` : '') + '</div>';
+  if ((j.pending || []).length) h += '<div class="card"><b>Belépésre vár</b>' + j.pending.map(p => `<div class="row">${esc(p.asset)} &middot; stop ${p.stop} &middot; TP1 ${p.tp1}</div>`).join('') + '</div>';
+  if ((j.open || []).length) h += '<div class="card"><b>Nyitott (papír)</b>' + j.open.map(p => `<div class="row">${esc(p.asset)} &middot; belépő ${Number(p.entry).toPrecision(6)} &middot; stop ${Number(p.stop).toPrecision(6)}${p.tp1hit ? ' (break-even)' : ''} &middot; ${p.bars} óra</div>`).join('') + '</div>';
+  if ((j.closed || []).length) h += '<div class="card"><b>Lezárt</b><table><tr><th></th><th>belépés</th><th>R</th><th>ok</th></tr>' + j.closed.slice(-10).reverse().map(t => `<tr><td>${esc(t.asset)}</td><td>${f(t.entryT)}</td><td>${t.R.toFixed(2)}</td><td>${esc(t.reason)}</td></tr>`).join('') + '</table></div>';
+  if ((j.signals || []).length) h += '<div class="card"><b>Utolsó jelzések</b>' + j.signals.slice(-8).reverse().map(x => `<div class="row">${f(x.at)} &middot; ${esc(x.asset)} (${x.score}/7, ${esc(x.quality)}) &middot; ${esc(x.fill)}</div>`).join('') + '</div>';
+  $('pout').innerHTML = h;
+}
+async function loadPaper(run) {
+  if (run) $('psum').textContent = 'Fut...';
+  try {
+    const j = await (await fetch('/api/paper' + (run ? '?run=1' : ''), { method: run ? 'POST' : 'GET' })).json();
+    renderPaper(j);
+  } catch (e) { $('psum').innerHTML = '<span class="bad">Nem sikerült elérni a függvényt</span>'; }
+}
+$('prun').onclick = () => loadPaper(true);
+loadPaper(false);
 
 $('run').onclick = connectionTest;
 $('arun').onclick = analysis;

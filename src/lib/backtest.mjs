@@ -87,7 +87,7 @@ export function stepPosition(pos, c, cost) {
   return exits;
 }
 
-function closePnl(pos, exits, cost, fxHuf) {
+export function closePnl(pos, exits, cost, fxHuf) {
   // USD-ben, darabszámmal; belépési díj az első lezáráskor kerül elszámolásra (egyszerűség)
   let pnl = 0;
   for (const e of exits) {
