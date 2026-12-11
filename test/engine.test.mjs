@@ -17,7 +17,7 @@ test("motor: emelkedő trend és 1H visszahúzódás után long jelzés, helyes 
   assert.equal(r.direction, "long");
   assert.ok(r.score >= 5);
   const atr4 = atr(c4, 14).at(-1);
-  const dist = 1.5 * atr4;
+  const dist = 2 * atr4;
   near(r.entry, c1.at(-1).c, 1e-6);
   near(r.entry - r.stop, dist, 1e-5);
   near(r.tp1 - r.entry, 1.5 * dist, 1e-5);

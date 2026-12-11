@@ -260,9 +260,10 @@ export function summarize(trades, data, evalFromTs) {
 }
 
 export const VARIANTS = [
-  { key: "alap", label: "Alapbeállítás", overrides: {} },
-  { key: "adx25", label: "ADX minimum 25", overrides: { adxMin: 25 } },
-  { key: "score6", label: "Min. pontszám 6", overrides: { minScore: 6 } },
-  { key: "stop2", label: "Stop 2,0 × ATR", overrides: { atrStopMult: 2.0 } },
-  { key: "tp2", label: "TP1 2R / TP2 4R", overrides: { tp1R: 2, tp2R: 4 } },
+  { key: "alap", label: "Alap (stop 2,0 × ATR)", overrides: {} },
+  { key: "stop15", label: "Stop 1,5 × ATR (régi)", overrides: { atrStopMult: 1.5 } },
+  { key: "stop25", label: "Stop 2,5 × ATR", overrides: { atrStopMult: 2.5 } },
+  { key: "stop30", label: "Stop 3,0 × ATR", overrides: { atrStopMult: 3.0 } },
+  { key: "tp2", label: "Stop 2,0 + TP1 2R / TP2 4R", overrides: { tp1R: 2, tp2R: 4 } },
+  { key: "adx25", label: "Stop 2,0 + ADX 25", overrides: { adxMin: 25 } },
 ];

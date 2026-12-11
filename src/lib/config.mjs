@@ -22,7 +22,7 @@ export const DEFAULT_PROFILE = {
   adxPeriod: 14,
   adxMin: 20, // ennél gyengébb trendben nincs jelzés
   atrPeriod: 14,
-  atrStopMult: 1.5, // stop távolság = ennyiszeres 4H ATR
+  atrStopMult: 2.0, // stop távolság = ennyiszeres 4H ATR (visszateszt: 1,5-tel gyenge, 2,0-val pozitív)
   tp1R: 1.5, // TP1 = 1,5 × kockázat
   tp2R: 3, // TP2 = 3 × kockázat
   minRR: 1.5, // minimális kockázat/hozam, és a következő ellenállásig is ennyi hely kell
